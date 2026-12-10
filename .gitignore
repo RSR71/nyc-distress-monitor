@@ -1,0 +1,22 @@
+# private: each person keeps their own
+.fred_key
+.sec_user_agent
+agency_files/
+
+# rebuilt by the scripts (too big for GitHub, or just output)
+.cache/
+site/
+nyc_data.json
+loan_facts.json
+cmbs.json
+buildings.json
+universe.json
+index.html
+detail/
+
+# logs and clutter
+*.log
+.*.log
+__pycache__/
+.DS_Store
+.claude/

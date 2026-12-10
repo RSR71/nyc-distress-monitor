@@ -1,0 +1,351 @@
+<style>
+.nyc-flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.nyc-flags span{font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);padding:0 5px;color:var(--muted)}
+.nyc-flags span.h{border-color:var(--s3);color:var(--s3)}
+.rsbar{display:inline-block;width:46px;height:6px;background:var(--line);vertical-align:middle;margin-left:4px}
+.rsbar i{display:block;height:100%;background:var(--gulf)}
+.ppl{margin:0;padding:0;list-style:none;font-size:13px}
+.ppl li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ppl li:last-child{border-bottom:0}
+.ppl small{color:var(--muted);display:block}
+.docs{width:100%;font-size:12px;border-collapse:collapse;min-width:0}
+.docs td{padding:3px 6px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.factgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.factgrid>div{padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.factgrid .v{font-family:var(--display);font-size:30px;font-weight:600;line-height:1}
+.factgrid .k{font-size:13px;color:var(--muted);margin-top:6px}
+.banktbl td,.banktbl th{white-space:nowrap}
+.cdsel{font-family:var(--mono);font-size:11px;color:var(--muted)}
+</style>
+<div class="wrap">
+  <header class="mast">
+    <a class="brand" href="#skyline"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="16" width="4" height="13" fill="currentColor"/><rect x="10.5" y="9" width="4" height="20" fill="currentColor"/><rect x="16" y="4" width="4" height="25" fill="#ef7d5a"/><rect x="21.5" y="12" width="4" height="17" fill="currentColor"/><rect x="27" y="19" width="2.5" height="10" fill="currentColor"/></svg><span>NYC Multifamily<br>Distress Monitor</span></a>
+    <nav class="tabs" aria-label="Views">
+      <a href="#skyline">Skyline</a><a href="#wall">The Wall</a><a href="#counties">Neighborhoods</a><a href="#calls">Call List</a><a href="#case">Case File</a><a href="#converting">Converting</a><a href="#new">What's new</a><a href="#backdrop">Backdrop</a><a href="#playbook">Playbook</a><a href="#method">Method</a>
+    </nav>
+    <span class="mstat"><b id="t-count">0</b> buildings · <b id="t-recs">0</b> with hard signals · <b id="t-lp">0</b> in CMBS distress</span>
+  </header>
+
+  <div class="tabpanel sky" id="tab-skyline" data-tab="skyline" hidden>
+    <div class="skystage" id="skystage">
+      <canvas id="skycv" role="img" aria-label="3D map of New York City. Each column is one multifamily building: height is the loan amount, colour is the distress stage. Drag to orbit, shift-drag to pan, scroll to zoom, click a column to open its case file."></canvas>
+      <div class="sky-hud sky-head">
+        <div class="kick">NYC multifamily distress skyline</div>
+        <div class="sky-big num" id="sk-due">$0</div>
+        <div class="sky-sub" id="sk-sub"></div>
+        <div class="sky-sub" id="sk-n"></div>
+        <div class="sky-sub" id="sk-rate"></div>
+        <div class="sky-legend" id="sk-legend"></div>
+      </div>
+      <div class="sky-hud sky-ctl">
+        <div class="grp"><span class="eyebrow">Column height</span><div class="seg" id="sk-mode"><button type="button" data-v="debt" aria-pressed="true">Loan $</button><button type="button" data-v="prio" aria-pressed="false">Priority</button></div></div>
+        <button class="btn ghost" type="button" id="sk-reset">Reset view</button>
+        <div class="sky-hint">Drag to orbit · Shift-drag to pan · Scroll to zoom · Click a column</div>
+      </div>
+      <nav class="sky-hud sky-list" id="sk-list" aria-label="Call first"></nav>
+      <div class="sky-tip" id="sk-tip" hidden></div>
+      <aside class="sky-drawer" id="sk-drawer" hidden aria-label="Case file">
+        <div class="sky-dbar"><button class="btn ghost" type="button" id="sk-full">Open full case file</button><button class="sky-x" type="button" id="sk-close" aria-label="Close case file">×</button></div>
+        <div id="sk-case-slot"></div>
+      </aside>
+      <div class="sky-hud sky-time">
+        <button class="btn" type="button" id="sk-play">▶ Play</button>
+        <div class="sky-track">
+          <canvas id="sk-hist" aria-hidden="true"></canvas>
+          <input type="range" id="sk-t" min="0" value="0" step="1" aria-label="Show loans coming due by this month">
+        </div>
+        <div class="sky-when"><span class="eyebrow">Due by</span><b id="sk-when"></b><span class="sub"><i class="k1"></i>performing <i class="k2"></i>distressed</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabpanel" id="tab-new" data-tab="new" hidden>
+    <section>
+    <div class="sechead">
+      <h2>What's new</h2>
+      <p>Everything that moved since you last cleared this list: new buildings, cases that got worse or better, and owners who look more likely to sell. Run the refresh scripts or load a new version of the page, then check here first.</p>
+    </div>
+    <div class="nw-bar"><span id="nw-since" class="nw-since"></span><button class="btn" type="button" id="nw-seen">Mark all as seen</button></div>
+    <div id="nw-body"></div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-wall" data-tab="wall" hidden>
+    <div class="dateline" id="w-dateline"></div>
+    <section class="lede" aria-label="Summary">
+      <div>
+        <div class="kick">The New York Wall</div>
+        <h1>Every NYC multifamily loan we can tie to a building, stacked by the month it comes due</h1>
+        <p>CMBS loans read straight off the trusts' monthly tapes, plus every mortgage recorded in ACRIS against a rental building with 5+ units. Each block is one loan. <b>Click a block</b> to open the building's case file, or <b>click a month</b> to load those buildings into the call list.</p>
+      </div>
+      <div class="bignum">
+        <div class="tapeline" id="w-sub">due by 31 Dec 2027</div>
+        <div class="due num" id="w-due">$0</div>
+        <div class="gap num"><span id="w-gap">$0</span> <small id="w-gaplbl">CMBS refi gap</small></div>
+        <div class="split" id="w-split"></div>
+      </div>
+    </section>
+    <div class="deck">
+      <div class="grp"><span class="eyebrow">The rate</span><div class="seg" id="rates"></div></div>
+      <div class="grp"><span class="eyebrow">Show</span><div class="seg" id="w-src"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="rec" aria-pressed="false">ACRIS</button><button type="button" data-v="tape" aria-pressed="false">CMBS</button><button type="button" data-v="dist" aria-pressed="false">Distressed</button></div></div>
+      <div class="grp"><span class="eyebrow">Height</span><div class="seg" id="w-scale"><button type="button" data-v="usd" aria-pressed="true">By $</button><button type="button" data-v="n" aria-pressed="false">By count</button></div></div>
+      <div class="grp"><span class="eyebrow" id="w-hint">Drag the wall to turn it · double-click to face it</span></div>
+    </div>
+    <div class="wall3d" id="wall3d"><canvas id="wallcv" role="img" aria-label="3D wall of NYC multifamily loans stacked by the month they come due"></canvas><div class="wtip" id="wtip" hidden></div></div>
+    <div class="deck" style="border-top:0;padding-top:0">
+      <div class="wkey"><span><i style="background:var(--slab)"></i>Loan, date on record (CMBS tape)</span><span><i style="background:var(--slab);opacity:.45"></i>Due date estimated (recorded + term)</span><span><i style="background:var(--s3)"></i>Matured unpaid</span><span><i style="background:var(--s4)"></i>Foreclosure / lender-owned</span><span><i style="background:var(--s2)"></i>Special servicing / note sold</span><span><i style="background:var(--s1)"></i>Tax lien / city enforcement</span></div>
+      <span id="w-filter"></span>
+    </div>
+    <div>
+      <div class="eyebrow" style="margin-bottom:6px">Biggest CMBS refi gaps · click to open</div>
+      <div class="biggaps" id="biggaps"></div>
+    </div>
+  </div>
+
+  <div class="tabpanel" id="tab-counties" data-tab="counties" hidden>
+    <section>
+    <div class="sechead">
+      <h2>Distress by neighborhood</h2>
+      <p>Raw counts favour big districts. This view divides each community district's distress by how many rental buildings it has, so a small district with a cluster of troubled buildings stands out next to the Bronx.</p>
+    </div>
+    <div class="cy-ctl">
+      <div class="seg" id="cy-metric" role="group" aria-label="Measure">
+        <button type="button" data-v="ind" aria-pressed="true">Per 100 rental buildings</button><button type="button" data-v="pop" aria-pressed="false">Share of rent-stabilized units</button><button type="button" data-v="cmbs" aria-pressed="false">Share of CMBS debt</button>
+      </div>
+      <label class="cy-chk"><input type="checkbox" id="cy-nocourt"> Count only hard signals (leave out heavy-violation-only buildings)</label>
+    </div>
+    <p class="cy-lede" id="cy-lede"></p>
+    <div class="cy-grid">
+      <figure class="cy-mapbox">
+        <svg id="cy-map" role="img" aria-label="Map of New York City community districts shaded by distress rate"></svg>
+        <figcaption class="cy-legend" id="cy-legend"></figcaption>
+      </figure>
+      <div class="cy-rank">
+        <div class="eyebrow" id="cy-rank-h"></div>
+        <ol id="cy-bars"></ol>
+        <p class="cy-zero" id="cy-zero"></p>
+      </div>
+    </div>
+    <div class="cy-detail" id="cy-detail"></div>
+    <details class="cy-table"><summary>All 59 community districts as a table</summary><div id="cy-table"></div></details>
+    <p class="cy-note" id="cy-note"></p>
+    <div class="cy-tip" id="cy-tip" hidden></div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-calls" data-tab="calls" hidden>
+    <section class="today" aria-label="Today">
+    <div>
+      <span class="eyebrow">Call first</span>
+      <ol id="top3"></ol>
+    </div>
+    <div>
+      <span class="eyebrow">Follow-ups due</span>
+      <span class="big num" id="due-n">0</span>
+      <span class="sub" id="due-list">Set a next follow-up date on any case to see it here.</span>
+    </div>
+    <div>
+      <span class="eyebrow">Pipeline</span>
+      <span class="big num" id="pipe-n">0</span>
+      <span class="sub" id="pipe-list">Cases you have started working.</span>
+    </div>
+  </section>
+
+    <section id="watch">
+    <div class="sechead">
+      <h2>Call list</h2>
+      <p>Ranked by priority: how well a building fits your buy box, blended with how much distress it shows and how likely the owner is to sell. Click any row to open its case file.</p>
+    </div>
+
+    <div class="panels">
+      <details class="panel" open>
+        <summary>Your buy box <span class="sub">drives the fit score · saved in this browser</span></summary>
+        <div class="pbody">
+          <div class="eyebrow">Boroughs</div>
+          <div class="checks" id="bb-markets"></div>
+          <div class="eyebrow">Rent regulation</div>
+          <div class="checks" id="bb-types"></div>
+          <div class="frow">
+            <label class="sub" style="display:flex;gap:10px;align-items:center;flex-direction:row">Units from <input id="bb-umin" type="number" min="1" step="1" style="width:80px"> to <input id="bb-umax" type="number" min="1" step="1" style="width:90px"></label>
+            <label class="sub" for="bb-max" style="display:flex;gap:10px;align-items:center;flex-direction:row">Largest loan you'd chase ($M)<input id="bb-max" type="number" min="1" step="1" style="width:90px"></label>
+          </div>
+        </div>
+      </details>
+      <details class="panel" id="addpanel">
+        <summary>Add a lead <span class="sub">from a lis pendens, auction notice or tip</span></summary>
+        <form class="pbody" id="addform" novalidate>
+          <div class="form">
+            <label class="full">Building or owner name<input id="a-name" type="text" required placeholder="e.g. 1072 Woodycrest Ave / ABC Realty LLC"></label>
+            <label class="full">Address<input id="a-addr" type="text" placeholder="Street, borough"></label>
+            <label>Borough<select id="a-county"></select></label>
+            <label>Units<input id="a-sf" type="number" min="0" step="1"></label>
+            <label>Stage<select id="a-stage"></select></label>
+            <label>Event date<input id="a-date" type="date"></label>
+            <label>Owner / borrower<input id="a-owner" type="text" placeholder="LLC name from the filing"></label>
+            <label>Lender / plaintiff<input id="a-lender" type="text"></label>
+            <label>Debt ($M, optional)<input id="a-debt" type="number" min="0" step="0.1"></label>
+            <label>BBL (optional)<input id="a-dor" type="text" placeholder="3012340056"></label>
+            <label class="full">Index no. or source link<input id="a-src" type="text" placeholder="NYSCEF index no. or https://"></label>
+            <label class="full">Notes<textarea id="a-notes"></textarea></label>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn" type="submit" id="a-save">Add lead</button>
+            <span class="msg" id="a-msg"></span>
+          </div>
+        </form>
+      </details>
+    </div>
+
+    <div class="filters" role="search" aria-label="Filter the call list">
+      <div class="frow" style="justify-content:space-between">
+        <input id="f-q" type="search" placeholder="Search address, owner, lender, BBL, neighborhood" aria-label="Search" style="flex:1 1 260px;max-width:520px">
+        <div class="frow"><span class="count" id="count"></span><button class="btn ghost" id="f-reset" type="button">Reset filters</button><button class="btn ghost" id="letters" type="button" title="Owner name, HPD contact and business address for every building in view (institutional owners left out)">Letter list</button><button class="btn ghost" id="skip" type="button" title="One row per owner to trace: name, mailing address and property, in the column layout skip-trace services take (institutional owners left out)">Skip-trace list</button><button class="btn" id="copy" type="button">Copy as CSV</button></div>
+      </div>
+      <div class="fgrid">
+        <label>Loan due<select id="f-due"><option value="">Any time</option><option value="past">Past due</option><option value="6">Next 6 months</option><option value="12">Next 12 months</option><option value="24">Next 24 months</option><option value="custom">Custom range</option></select></label>
+        <label id="due-custom" hidden>From / to<span class="frow" style="gap:6px;flex-wrap:nowrap"><input id="f-duefrom" type="month" aria-label="Due from"><input id="f-dueto" type="month" aria-label="Due to"></span></label>
+        <label>Loan signed<span class="frow" style="gap:6px;flex-wrap:nowrap"><select id="f-signfrom" aria-label="Signed from year"><option value="">From</option></select><select id="f-signto" aria-label="Signed to year"><option value="">To</option></select></span></label>
+        <label>Assumed term<select id="f-term" title="ACRIS shows no loan term, so due date = recorded date + this term. By lender: bank 5 yrs (most NYC bank multifamily loans reset or mature at year 5), agency, CMBS conduit or insurer 10, private or debt fund 3. CMBS loans matched to a tape use their real maturity."><option value="auto" selected>By lender type</option><option value="3">3 years</option><option value="5">5 years</option><option value="7">7 years</option><option value="10">10 years</option></select></label>
+        <label>Units<select id="f-sf"><option value="">Any size</option><option value="0-10">5 to 10 units</option><option value="11-20">11 to 20</option><option value="21-50">21 to 50</option><option value="51-100">51 to 100</option><option value="101-">100+ units</option><option value="custom">Custom range</option></select></label>
+        <label id="sf-custom" hidden>Min / max units<span class="frow" style="gap:6px;flex-wrap:nowrap"><input id="f-sfmin" type="number" min="0" step="1" placeholder="Min" aria-label="Minimum units"><input id="f-sfmax" type="number" min="0" step="1" placeholder="Max" aria-label="Maximum units"></span></label>
+        <label>Owner type<select id="f-otype"><option value="noinst" selected>Hide institutional</option><option value="">All owners</option><option value="mom">Small owners (1 to 3 buildings)</option><option value="reg">Mid-size (4 to 49)</option><option value="inst">Institutional only</option><option value="np">Nonprofit / HDFC</option></select></label>
+        <label>Source<select id="f-src"><option value="">All sources</option><option value="rec">City records only</option><option value="tape">CMBS loan tape</option><option value="fact">Reported maturity (HUD / Fannie / Freddie)</option><option value="agency">Agency loan (Fannie / Freddie)</option><option value="mine">Your leads</option></select></label>
+        <label>Borough<select id="f-metro"><option value="">All boroughs</option></select></label>
+        <label>Neighborhood<select id="f-cd"><option value="">All districts</option></select></label>
+        <label>Rent regulation<select id="f-cat"><option value="">Any</option><option value="rs75">75%+ stabilized</option><option value="rs50">50%+ stabilized</option><option value="rsany">Any stabilized units</option><option value="fm">Free market (no stabilized units)</option></select></label>
+        <label>Signal<select id="f-sig"><option value="">Any signal</option><option value="hard">Hard signal only</option><option value="lien">Tax lien sale list</option><option value="aep">HPD AEP</option><option value="vac">Vacate order</option><option value="lit">HPD litigation</option><option value="viol">Heavy violations</option><option value="note">Loan sold / assigned</option><option value="fail">Failed or stressed lender</option><option value="spec">Speculation watch list</option></select></label>
+        <label>Pipeline<select id="f-pipe"><option value="">Any status</option></select></label>
+      </div>
+      <label class="sub" style="display:flex;gap:6px;align-items:center;flex-direction:row"><input id="f-dueest" type="checkbox" checked style="width:auto"> Include estimated due dates (ACRIS mortgages: recorded date + assumed term) in the loan-due filter</label>
+      <div class="controls" id="stagebtns" style="margin:0"></div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th style="width:30px"><span class="visually-hidden">Details</span></th>
+          <th><button data-sort="prio">Priority</button></th>
+          <th class="r"><button data-sort="sell" title="Sell likelihood">Sell</button></th>
+          <th>Building / address</th>
+          <th class="r"><button data-sort="sf">Units</button></th>
+          <th>Regulation</th>
+          <th class="r"><button data-sort="debt">Debt</button></th>
+          <th><button data-sort="due">Loan due</button></th>
+          <th><button data-sort="date">Latest event</button></th>
+          <th><button data-sort="stage">Stage</button></th>
+          <th>Pipeline</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-case" data-tab="case" hidden>
+    <section class="board" aria-label="Map and case file">
+    <div class="mapbox">
+      <div class="eyebrow" style="margin-bottom:8px">Plotted by stage · circle size = debt · top 1,500 by priority plus every distressed building</div>
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 0 600 560" role="img" aria-label="Map of New York City with distressed buildings. Scroll or pinch to zoom, drag to pan."></svg>
+        <div class="zoomctl" role="group" aria-label="Map zoom">
+          <button type="button" id="z-in" aria-label="Zoom in">+</button>
+          <button type="button" id="z-out" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="z-sel" aria-label="Zoom to the selected building" title="Zoom to the selected building">◎</button>
+          <button type="button" id="z-reset" aria-label="Reset map to all of New York City">ALL</button>
+        </div>
+        <span class="zoomlvl" id="z-lvl">1x · scroll, pinch or drag</span>
+      </div>
+      <div class="gmbar" id="gmbar"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <article class="case" id="case" aria-live="polite"></article>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-converting" data-tab="converting" hidden>
+    <section>
+    <div class="sechead">
+      <h2>What's converting</h2>
+      <p>Every call you log feeds this table. It shows which kinds of buildings and owners turn into real conversations, so the score can be tuned to what works instead of to my assumptions.</p>
+    </div>
+    <div class="callbar">
+      <button class="btn big" type="button" id="cl-open">Called</button>
+      <span class="sub" id="cl-hint">Log a call you made: who, how it went, and your notes.</span>
+    </div>
+    <form class="callform" id="cl-form" hidden novalidate>
+      <div class="cfgrid">
+        <label class="full">Owner or building<input id="cl-lead" type="search" list="cl-list" placeholder="Start typing an address or owner" autocomplete="off"><datalist id="cl-list"></datalist></label>
+        <label>Outcome<select id="cl-out"></select></label>
+        <label>Date called<input id="cl-date" type="date"></label>
+        <label>Spoke with<input id="cl-who" type="text" placeholder="Name and role, e.g. John Smith, managing member"></label>
+        <label>Phone used<input id="cl-phone" type="text" placeholder="Number you dialed"></label>
+        <label class="full">Notes<textarea id="cl-notes" rows="5" placeholder="What they said, price expectations, timing, debt, next step"></textarea></label>
+        <label>Next follow-up<input id="cl-next" type="date"></label>
+      </div>
+      <div class="frow"><button class="btn" type="submit" id="cl-save">Save call</button><button class="btn ghost" type="button" id="cl-cancel">Cancel</button><span class="msg" id="cl-msg"></span></div>
+    </form>
+    <div>
+      <div class="frow" style="justify-content:space-between;margin-bottom:8px"><span class="eyebrow">Call log</span><input id="cl-q" type="search" placeholder="Search notes, owners" style="max-width:280px" aria-label="Search the call log"></div>
+      <div class="tablewrap"><table class="calltable" style="min-width:860px"><thead><tr><th>Date</th><th>Owner / building</th><th>Outcome</th><th>Spoke with</th><th>Notes</th><th class="r"><span class="visually-hidden">Actions</span></th></tr></thead><tbody id="cl-rows"></tbody></table></div>
+    </div>
+    <div class="eyebrow" style="margin-top:8px">What the calls say so far</div>
+    <div id="learn" class="filters"></div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-backdrop" data-tab="backdrop" hidden>
+    <section>
+    <div class="sechead">
+      <h2>The backdrop</h2>
+      <p>Why more is coming. Rates, bank credit and what this page's own records show about NYC rental buildings: who lent, who is stuck, and where the stress sits.</p>
+    </div>
+    <div class="mdwrap" id="mdwrap" hidden><div class="eyebrow" id="md-title" style="margin-bottom:10px"></div><div class="mdash" id="mdash"></div></div>
+    <div class="eyebrow" style="margin:22px 0 8px">NYC rental buildings in this data</div>
+    <div class="factgrid" id="facts"></div>
+    <div class="eyebrow" style="margin:22px 0 8px">Who holds the debt · biggest lenders on recorded mortgages, with FDIC health</div>
+    <div class="tablewrap"><table class="banktbl" id="banks"></table></div>
+    <ul class="facts" style="margin-top:16px"><li id="mkt-fact" hidden></li></ul>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-playbook" data-tab="playbook" hidden>
+    <section>
+    <div class="sechead">
+      <h2>Sourcing playbook</h2>
+      <p>CMBS tapes catch the big loans. Most NYC rental buildings borrow from local banks, so their stress shows up first in city records: the tax lien list, HPD enforcement, note sales in ACRIS. Here is the New York foreclosure clock and where to watch each step.</p>
+    </div>
+
+    <div class="clockline">
+      <div class="eyebrow" style="margin-bottom:6px">New York judicial foreclosure clock · typical timing for a commercial or multifamily loan</div>
+      <svg id="clock" viewBox="0 0 900 150" role="img" aria-label="New York foreclosure timeline from missed payment to referee's deed"></svg>
+    </div>
+
+    <div class="signals">
+      <div class="sig"><span class="when">Earliest · months before a suit</span><h3>Tax lien sale list</h3><p>DOF warns owners 90, 60, 30 and 10 days before it sells a property's unpaid tax or water debt. A rental building on the list is short on cash. Owners can still pay or enter a payment plan before the sale.</p></div>
+      <div class="sig"><span class="when">Operating stress · rolling</span><h3>HPD enforcement</h3><p>Alternative Enforcement Program buildings, vacate orders and comprehensive litigation mean the city is forcing repairs the owner can't or won't fund. Those owners often want out.</p></div>
+      <div class="sig"><span class="when">Lender action · ACRIS</span><h3>Note sales</h3><p>An assignment of mortgage to a debt fund or note buyer with no new loan beside it usually means the bank sold a troubled loan. The new holder wants a payoff, a sale or the keys.</p></div>
+      <div class="sig"><span class="when">Filed case · County Clerk</span><h3>Lis pendens</h3><p>In New York the notice of pendency is filed with the County Clerk, not in ACRIS. Search NYSCEF for "Real Property - Mortgage Foreclosure - Commercial" by county to catch new filings.</p></div>
+      <div class="sig"><span class="when">Judgment · weeks before sale</span><h3>Referee sales</h3><p>After a judgment of foreclosure and sale, a court-appointed referee auctions the property at the county courthouse. Notices run in local papers and on each court's foreclosure auction calendar.</p></div>
+    </div>
+
+    <div class="counties tablewrap">
+      <table>
+        <thead><tr><th>Borough</th><th>County</th><th>Court filings</th><th>Recorded documents</th><th>Building records</th></tr></thead>
+        <tbody id="counties"></tbody>
+      </table>
+    </div>
+
+    <div class="script">
+      <div>
+        <div class="eyebrow">Opening line</div>
+        <p class="sub" style="margin-top:6px">For an owner on the lien list or with a loan coming due. Lead with certainty of close, never with the filing.</p>
+      </div>
+      <blockquote>"I buy rental buildings in your neighborhood, including rent-stabilized ones, and can close quickly with no financing contingency. If timing or certainty on a sale would help you right now, I'd like to make you an offer this week."</blockquote>
+    </div>
+  </section>
+  </div>
+
+  <div class="tabpanel" id="tab-method" data-tab="method" hidden>
+    <div class="notes" id="data-age"></div>
+    <footer class="notes" id="method-notes"></footer>
+  </div>
+</div>
